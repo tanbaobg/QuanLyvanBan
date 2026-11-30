@@ -63,6 +63,7 @@ export const AppShell: React.FC = () => {
   if (!auth.user) {
     return (
       <LoginView
+        externalError={auth.authError}
         onSignInEmail={auth.signInWithEmail}
         onSignUpEmail={auth.signUpWithEmail}
         onSignInGoogle={auth.signInWithGoogle}

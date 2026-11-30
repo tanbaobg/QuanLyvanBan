@@ -16,6 +16,7 @@
 
    supabase functions deploy analyze-document --no-verify-jwt
    supabase functions deploy suggest-departments --no-verify-jwt
+   supabase functions deploy google-auth --no-verify-jwt
    supabase functions deploy drive-invite
    supabase functions deploy drive-oauth-callback
    supabase functions deploy drive-upload

@@ -5,6 +5,7 @@ import { AuthUser, resolveEffectiveRole } from './types';
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState('');
 
   const loadProfile = useCallback(async (userId: string, email: string, fallbackName?: string) => {
     const { data } = await supabase
@@ -29,7 +30,34 @@ export function useAuth() {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+
+    const initAuth = async () => {
+      // Xử lý callback từ Google Login (tích hợp sẵn qua Edge Function google-auth)
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const state = params.get('state');
+      if (code && state === 'google_login') {
+        try {
+          const redirectUri = `${window.location.origin}/`;
+          const { data, error } = await supabase.functions.invoke('google-auth', {
+            body: { action: 'exchange_code', code, redirectUri },
+          });
+          if (error || data?.error) {
+            throw new Error(data?.error || error?.message || 'Đăng nhập Google thất bại.');
+          }
+          const { error: otpErr } = await supabase.auth.verifyOtp({
+            token_hash: data.tokenHash,
+            type: 'magiclink',
+          });
+          if (otpErr) throw otpErr;
+        } catch (err) {
+          if (mounted) setAuthError((err as Error).message);
+        } finally {
+          window.history.replaceState({}, '', '/');
+        }
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
       if (!mounted) return;
       if (session?.user?.email) {
         await loadProfile(
@@ -41,7 +69,9 @@ export function useAuth() {
         setUser(null);
       }
       setLoading(false);
-    });
+    };
+
+    initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (!mounted) return;
@@ -65,10 +95,27 @@ export function useAuth() {
 
   const signInWithGoogle = async () => {
     if (!isSupabaseConfigured) return;
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
+    const { data, error } = await supabase.functions.invoke('google-auth', {
+      body: { action: 'get_client_id' },
     });
+    if (error || data?.error || !data?.clientId) {
+      throw new Error(
+        data?.error ||
+          error?.message ||
+          'Chưa deploy Edge Function google-auth hoặc thiếu GOOGLE_CLIENT_ID.',
+      );
+    }
+
+    const redirectUri = `${window.location.origin}/`;
+    const params = new URLSearchParams({
+      client_id: data.clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      prompt: 'select_account',
+      state: 'google_login',
+    });
+    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   };
 
   const signInWithEmail = async (email: string, password: string) => {
@@ -101,6 +148,7 @@ export function useAuth() {
   return {
     user,
     loading,
+    authError,
     isAdmin: user?.role === 'admin' || user?.role === 'superadmin',
     isSuperadmin: user?.role === 'superadmin',
     signInWithGoogle,

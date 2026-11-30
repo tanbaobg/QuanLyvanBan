@@ -3,12 +3,14 @@ import { FileText, LogIn, ShieldCheck } from 'lucide-react';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
 interface LoginViewProps {
+  externalError?: string;
   onSignInEmail: (email: string, password: string) => Promise<void>;
   onSignUpEmail: (email: string, password: string, fullName: string) => Promise<void>;
   onSignInGoogle: () => Promise<void>;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
+  externalError,
   onSignInEmail,
   onSignUpEmail,
   onSignInGoogle,
@@ -17,7 +19,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(externalError ?? '');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -126,7 +128,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
         <button
           type="button"
-          onClick={onSignInGoogle}
+          onClick={async () => {
+            setError('');
+            try {
+              await onSignInGoogle();
+            } catch (err) {
+              setError((err as Error).message || 'Đăng nhập Google thất bại.');
+            }
+          }}
           className="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium text-sm flex items-center justify-center gap-2 transition"
         >
           <ShieldCheck className="w-4 h-4 text-blue-700" />
