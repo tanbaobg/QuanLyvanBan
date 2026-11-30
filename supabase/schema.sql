@@ -164,11 +164,4 @@ create policy "Authenticated users update task status" on public.tasks for updat
 create policy "Admin insert/delete tasks" on public.tasks for insert to authenticated with check (public.is_admin_or_superadmin());
 create policy "Admin delete tasks" on public.tasks for delete to authenticated using (public.is_admin_or_superadmin());
 
--- Dữ liệu mẫu ban đầu cho các bộ phận
-insert into public.departments (name, description) values
-  ('Ban Giám Hiệu', 'Chỉ đạo chung, phê duyệt kế hoạch, ký ban hành văn bản và kiểm tra đôn đốc các bộ phận.'),
-  ('Tổ Văn Phòng - Văn Thư', 'Tiếp nhận, lưu trữ công văn đi/đến, đóng dấu, quản lý hồ sơ hành chính, cơ sở vật chất và báo cáo tổng hợp.'),
-  ('Tổ Chuyên Môn', 'Xây dựng kế hoạch giảng dạy, tổ chức thi, kiểm tra chuyên đề, bồi dưỡng học sinh giỏi và đổi mới phương pháp.'),
-  ('Đoàn Thanh Niên - Công Đoàn', 'Tổ chức phong trào thi đua, hoạt động ngoại khóa, văn nghệ, thể thao và chăm lo đời sống cán bộ giáo viên.'),
-  ('Bộ Phận Kế Toán - Tài Vụ', 'Lập dự toán kinh phí, thanh quyết toán, mua sắm trang thiết bị và chi trả chế độ chính sách.')
-on conflict (name) do nothing;
+-- Danh mục bộ phận mặc định để rỗng, quản trị viên tự thiết lập hoặc dùng nút Gợi ý AI trên giao diện.

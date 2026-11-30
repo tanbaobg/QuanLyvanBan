@@ -14,7 +14,8 @@
    # Tuỳ chọn để gửi email tự động khi mời tài khoản Drive mới:
    supabase secrets set RESEND_API_KEY=<RESEND_API_KEY>
 
-   supabase functions deploy analyze-document
+   supabase functions deploy analyze-document --no-verify-jwt
+   supabase functions deploy suggest-departments --no-verify-jwt
    supabase functions deploy drive-invite
    supabase functions deploy drive-oauth-callback
    supabase functions deploy drive-upload
