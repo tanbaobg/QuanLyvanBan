@@ -1,0 +1,77 @@
+{
+  "project": "vanban-bagia",
+  "domain": "vanban.bagia.edu.vn",
+  "updatedAt": "2026-11-30",
+  "modules": [
+    {
+      "name": "auth",
+      "path": "src/modules/auth",
+      "role": "Xác thực người dùng và phân quyền superadmin / admin / member",
+      "characteristics": "Hỗ trợ nhận diện superadmin cho tanbaobg@gmail.com và tanbaodl@gmail.com",
+      "inputs": ["Email/Password hoặc Google OAuth", "Session"],
+      "outputs": ["AuthUser", "Role (superadmin | admin | member)", "AuthActions"],
+      "dependencies": ["src/lib/supabase"],
+      "contracts": "src/modules/auth/index.ts"
+    },
+    {
+      "name": "departments",
+      "path": "src/modules/departments",
+      "role": "Quản lý danh mục bộ phận và mô tả vai trò chức năng",
+      "characteristics": "Cung cấp ngữ cảnh vai trò bộ phận cho AI phân tích văn bản",
+      "inputs": ["DepartmentFormInput", "DepartmentId"],
+      "outputs": ["Department[]", "CRUD actions"],
+      "dependencies": ["auth"],
+      "contracts": "src/modules/departments/index.ts"
+    },
+    {
+      "name": "document-analyzer",
+      "path": "src/modules/document-analyzer",
+      "role": "Trích xuất nội dung file (PDF/Word/PPT/Ảnh) và gọi AI đề xuất tóm tắt, keyword, nhiệm vụ",
+      "characteristics": "Gọi Supabase Edge Function analyze-document, cho phép người duyệt chỉnh sửa trước khi lưu",
+      "inputs": ["File | string", "Department[]"],
+      "outputs": ["DraftAnalysis"],
+      "dependencies": ["departments"],
+      "contracts": "src/modules/document-analyzer/index.ts"
+    },
+    {
+      "name": "drive-storage",
+      "path": "src/modules/drive-storage",
+      "role": "Quản lý kết nối Google Drive (myApp/QuanLyVanBan/), mời ủy quyền, chuyển dữ liệu & thu hồi quyền cũ",
+      "characteristics": "Chỉ superadmin được cấu hình và di chuyển dữ liệu giữa các tài khoản Drive",
+      "inputs": ["TargetEmail", "OAuthCode", "MigrationOptions"],
+      "outputs": ["DriveAccountStatus", "DriveUploadResult", "MigrationReport"],
+      "dependencies": ["auth"],
+      "contracts": "src/modules/drive-storage/index.ts"
+    },
+    {
+      "name": "documents",
+      "path": "src/modules/documents",
+      "role": "Lưu hồ sơ văn bản đã duyệt, lưu file gốc lên Drive, tìm kiếm theo keyword/nội dung",
+      "characteristics": "Tách metadata (Supabase Postgres GIN index) và file gốc (Google Drive)",
+      "inputs": ["ApprovedDocumentInput", "SearchFilter"],
+      "outputs": ["DocumentRecord[]", "DocumentDetail"],
+      "dependencies": ["auth", "drive-storage"],
+      "contracts": "src/modules/documents/index.ts"
+    },
+    {
+      "name": "tasks",
+      "path": "src/modules/tasks",
+      "role": "Trang chủ hiển thị danh sách nhiệm vụ, lọc trạng thái (Sắp tiến hành, Đang tiến hành, Đã xong)",
+      "characteristics": "Tải siêu nhanh từ Supabase Postgres, cập nhật tiến độ theo bộ phận",
+      "inputs": ["TaskFilter (status, departmentId, keyword)", "TaskStatusUpdate"],
+      "outputs": ["TaskItem[]", "TaskStats"],
+      "dependencies": ["auth", "departments", "documents"],
+      "contracts": "src/modules/tasks/index.ts"
+    },
+    {
+      "name": "pwa-shell",
+      "path": "src/modules/pwa-shell",
+      "role": "Khung giao diện điều hướng, cấu hình PWA cài đặt đa nền tảng (Windows/Android/iOS) và MathJax",
+      "characteristics": "Responsive mobile-first, hỗ trợ nút hướng dẫn cài đặt trên Safari iOS và Chrome/Edge",
+      "inputs": ["ActiveRoute", "AuthUser"],
+      "outputs": ["AppShell", "InstallPromptBanner"],
+      "dependencies": ["auth", "departments", "document-analyzer", "drive-storage", "documents", "tasks"],
+      "contracts": "src/modules/pwa-shell/index.ts"
+    }
+  ]
+}
