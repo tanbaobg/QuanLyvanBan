@@ -25,7 +25,7 @@ jobs:
           version: latest
 
       - name: Link Supabase Project
-        run: supabase link --project-ref "$PROJECT_REF"
+        run: supabase link --project-ref "$PROJECT_REF" --password "Su@011186@Su"
 
       - name: Set Edge Function Secrets
         run: |
