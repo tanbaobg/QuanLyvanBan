@@ -36,10 +36,10 @@ jobs:
 
       - name: Deploy Edge Functions
         run: |
-          supabase functions deploy google-auth --no-verify-jwt
-          supabase functions deploy analyze-document --no-verify-jwt
-          supabase functions deploy suggest-departments --no-verify-jwt
-          supabase functions deploy drive-invite
-          supabase functions deploy drive-oauth-callback --no-verify-jwt
-          supabase functions deploy drive-upload
-          supabase functions deploy drive-migrate
+          supabase functions deploy google-auth --no-verify-jwt --yes
+          supabase functions deploy analyze-document --no-verify-jwt --yes
+          supabase functions deploy suggest-departments --no-verify-jwt --yes
+          supabase functions deploy drive-invite --yes
+          supabase functions deploy drive-oauth-callback --no-verify-jwt --yes
+          supabase functions deploy drive-upload --yes
+          supabase functions deploy drive-migrate --yes
