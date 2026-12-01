@@ -57,16 +57,24 @@ export const DriveAdminPanel: React.FC<{ isSuperadmin: boolean }> = ({ isSuperad
   const activeAccount = accounts.find((a) => a.status === 'active');
   const pendingAccount = accounts.find((a) => a.status === 'pending_migration');
 
+  const normalizeGmail = (raw: string): string => {
+    const trimmed = raw.trim().toLowerCase();
+    if (!trimmed) return '';
+    return trimmed.includes('@') ? trimmed : `${trimmed}@gmail.com`;
+  };
+
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setNotice('');
     setInviteResult(null);
+    const normalizedEmail = normalizeGmail(targetEmail);
+    if (!normalizedEmail) return;
     setInviting(true);
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('drive-invite', {
         body: {
-          targetEmail: targetEmail.trim(),
+          targetEmail: normalizedEmail,
           appOrigin: window.location.origin,
         },
       });
@@ -183,16 +191,16 @@ export const DriveAdminPanel: React.FC<{ isSuperadmin: boolean }> = ({ isSuperad
           1. Cài đặt tài khoản Google Drive chứa dữ liệu
         </div>
         <p className="text-xs text-slate-600">
-          Nhập Gmail của tài khoản chứa dữ liệu. Hệ thống sẽ gửi email yêu cầu chấp thuận; khi chủ tài khoản bấm
-          chấp thuận, app tự động tạo thư mục <code>myApp\QuanLyVanBan\</code>.
+          Nhập tên Gmail hoặc email đầy đủ (nếu bỏ qua <code>@gmail.com</code>, hệ thống tự động thêm). Khi chủ tài
+          khoản bấm chấp thuận, app tự động tạo thư mục <code>myApp\QuanLyVanBan\</code>.
         </p>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
-            type="email"
+            type="text"
             required
             value={targetEmail}
             onChange={(e) => setTargetEmail(e.target.value)}
-            placeholder="Nhập Gmail chứa dữ liệu (VD: vanthu@bagia.edu.vn)"
+            placeholder="Nhập tên tài khoản hoặc Gmail (VD: vanthu hoặc vanthu@gmail.com)"
             className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"
           />
           <button
@@ -209,14 +217,14 @@ export const DriveAdminPanel: React.FC<{ isSuperadmin: boolean }> = ({ isSuperad
           <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-2">
             <p className="font-medium">
               {inviteResult.emailSent
-                ? `Đã gửi email mời tới ${inviteResult.targetEmail} thành công!`
-                : `Đã tạo liên kết ủy quyền cho ${inviteResult.targetEmail} (chưa cấu hình RESEND_API_KEY để gửi email tự động — hãy gửi trực tiếp link bên dưới):`}
+                ? `Đã gửi email mời tự động tới ${inviteResult.targetEmail} thành công!`
+                : `Đã tạo liên kết ủy quyền cho ${inviteResult.targetEmail}. Bạn có thể bấm "Mở Gmail gửi ngay" hoặc chép link bên dưới:`}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 readOnly
                 value={inviteResult.consentUrl}
-                className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-mono"
+                className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-mono"
               />
               <button
                 type="button"
@@ -225,6 +233,22 @@ export const DriveAdminPanel: React.FC<{ isSuperadmin: boolean }> = ({ isSuperad
               >
                 <Copy className="w-3.5 h-3.5" /> Chép
               </button>
+              {!inviteResult.emailSent && (
+                <a
+                  href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(
+                    inviteResult.targetEmail,
+                  )}&su=${encodeURIComponent(
+                    '[vanban.bagia.edu.vn] Yêu cầu chấp thuận lưu trữ Google Drive',
+                  )}&body=${encodeURIComponent(
+                    `Chào bạn,\n\nHệ thống Quản lý Văn bản (vanban.bagia.edu.vn) mời tài khoản ${inviteResult.targetEmail} làm kho lưu trữ tại thư mục myApp/QuanLyVanBan/.\n\nVui lòng bấm vào liên kết sau để chấp thuận:\n${inviteResult.consentUrl}\n`,
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium flex items-center gap-1"
+                >
+                  <Mail className="w-3.5 h-3.5" /> Mở Gmail gửi ngay
+                </a>
+              )}
             </div>
           </div>
         )}
