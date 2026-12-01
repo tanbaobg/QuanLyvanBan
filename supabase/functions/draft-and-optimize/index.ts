@@ -10,6 +10,9 @@ interface TaskPayload {
   deliverable: string;
   due_date?: string | null;
   status: string;
+  kpi_progress?: number;
+  kpi_quantity?: string;
+  kpi_quality?: string;
   document_title?: string;
 }
 
@@ -86,7 +89,11 @@ Nếu các nhiệm vụ đã tối ưu và không có trùng lặp đáng kể, 
         (t, idx) =>
           `${idx + 1}. Bộ phận: ${t.department_name} | Hạn: ${t.due_date || 'Theo kế hoạch'} | Nhiệm vụ: ${
             t.task_description
-          } | Sản phẩm: ${t.deliverable} (Căn cứ văn bản: ${t.document_title || 'Văn bản chỉ đạo'})`,
+          } | Sản phẩm: ${t.deliverable} | KPI Tiến độ: ${t.kpi_progress ?? 0}% | KPI Số lượng: ${
+            t.kpi_quantity || 'Chưa cập nhật'
+          } | KPI Chất lượng: ${t.kpi_quality || 'Chưa đánh giá'} (Căn cứ: ${
+            t.document_title || 'Văn bản chỉ đạo'
+          })`,
       )
       .join('\n');
 
@@ -97,6 +104,11 @@ Các nhiệm vụ/căn cứ cần đưa vào văn bản:
 ${selectedTasksText}
 
 Ghi chú/Số liệu thực tế từ người soạn: "${body.notes || 'Không có ghi chú thêm'}"
+
+YÊU CẦU BẮT BUỘC: Nội dung triển khai hoặc báo cáo phải đánh giá/đặt chỉ tiêu rõ ràng theo 3 trụ cột KPI:
+1. KPI Tiến độ (% hoàn thành, đúng hạn/trễ hạn)
+2. KPI Số lượng (chỉ tiêu định lượng cụ thể đạt được/mục tiêu)
+3. KPI Chất lượng (mức độ đạt chuẩn, hiệu quả thực tế)
 
 Trả về ĐÚNG 1 đối tượng JSON:
 {

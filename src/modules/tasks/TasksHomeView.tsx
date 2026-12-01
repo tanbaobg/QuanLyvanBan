@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BarChart3,
   Calendar,
   CheckCircle2,
   Clock,
@@ -10,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { Department } from '../departments';
-import { TaskItem, TaskStatus } from './types';
+import { TaskItem, TaskKpiUpdate, TaskStatus } from './types';
 
 interface TasksHomeViewProps {
   tasks: TaskItem[];
@@ -18,6 +19,7 @@ interface TasksHomeViewProps {
   loading: boolean;
   userId?: string;
   onUpdateStatus: (taskId: string, status: TaskStatus, userId?: string) => Promise<void>;
+  onUpdateKpi: (taskId: string, kpi: TaskKpiUpdate, userId?: string) => Promise<void>;
 }
 
 const STATUS_TABS: Array<{ key: 'all' | TaskStatus; label: string }> = [
@@ -33,10 +35,17 @@ export const TasksHomeView: React.FC<TasksHomeViewProps> = ({
   loading,
   userId,
   onUpdateStatus,
+  onUpdateKpi,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | TaskStatus>('all');
   const [deptFilter, setDeptFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
+  const [editingKpiId, setEditingKpiId] = useState<string | null>(null);
+  const [kpiForm, setKpiForm] = useState<TaskKpiUpdate>({
+    kpi_progress: 0,
+    kpi_quantity: '',
+    kpi_quality: '',
+  });
 
   const counts = useMemo(() => {
     return {
@@ -62,6 +71,20 @@ export const TasksHomeView: React.FC<TasksHomeViewProps> = ({
       );
     });
   }, [tasks, statusFilter, deptFilter, query]);
+
+  const startEditKpi = (task: TaskItem) => {
+    setEditingKpiId(task.id);
+    setKpiForm({
+      kpi_progress: task.kpi_progress ?? 0,
+      kpi_quantity: task.kpi_quantity ?? '',
+      kpi_quality: task.kpi_quality ?? '',
+    });
+  };
+
+  const handleSaveKpi = async (taskId: string) => {
+    await onUpdateKpi(taskId, kpiForm, userId);
+    setEditingKpiId(null);
+  };
 
   return (
     <div className="space-y-4">
@@ -180,74 +203,170 @@ export const TasksHomeView: React.FC<TasksHomeViewProps> = ({
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredTasks.map((task) => (
-            <div
-              key={task.id}
-              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3 shadow-xs hover:border-blue-300 transition"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-xs font-bold">
-                      {task.department_name}
-                    </span>
-                    {task.due_date && (
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
-                        <Calendar className="w-3.5 h-3.5" />
-                        Hạn: {new Date(task.due_date).toLocaleDateString('vi-VN')}
+          {filteredTasks.map((task) => {
+            const progress = task.kpi_progress ?? 0;
+            return (
+              <div
+                key={task.id}
+                className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3 shadow-xs hover:border-blue-300 transition"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-xs font-bold">
+                        {task.department_name}
                       </span>
-                    )}
+                      {task.due_date && (
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
+                          <Calendar className="w-3.5 h-3.5" />
+                          Hạn: {new Date(task.due_date).toLocaleDateString('vi-VN')}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-semibold text-slate-900 text-base leading-snug">
+                      {task.task_description}
+                    </h3>
                   </div>
-                  <h3 className="font-semibold text-slate-900 text-base leading-snug">
-                    {task.task_description}
-                  </h3>
+
+                  <select
+                    value={task.status}
+                    onChange={(e) => onUpdateStatus(task.id, e.target.value as TaskStatus, userId)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none shrink-0 ${
+                      task.status === 'done'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : task.status === 'in_progress'
+                        ? 'bg-sky-50 text-sky-800 border-sky-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    <option value="upcoming">Sắp tiến hành</option>
+                    <option value="in_progress">Đang tiến hành</option>
+                    <option value="done">Đã xong</option>
+                  </select>
                 </div>
 
-                <select
-                  value={task.status}
-                  onChange={(e) => onUpdateStatus(task.id, e.target.value as TaskStatus, userId)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none shrink-0 ${
-                    task.status === 'done'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : task.status === 'in_progress'
-                      ? 'bg-sky-50 text-sky-800 border-sky-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}
-                >
-                  <option value="upcoming">Sắp tiến hành</option>
-                  <option value="in_progress">Đang tiến hành</option>
-                  <option value="done">Đã xong</option>
-                </select>
-              </div>
+                {task.deliverable && (
+                  <div className="flex items-start gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                    <PackageCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Sản phẩm:</strong> {task.deliverable}
+                    </span>
+                  </div>
+                )}
 
-              {task.deliverable && (
-                <div className="flex items-start gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                  <PackageCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Sản phẩm:</strong> {task.deliverable}
-                  </span>
-                </div>
-              )}
-
-              {task.documents && (
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500 flex-wrap">
-                  <span>
-                    Văn bản: <strong className="text-slate-700">{task.documents.title}</strong>
-                  </span>
-                  {task.documents.drive_web_view_link && (
-                    <a
-                      href={task.documents.drive_web_view_link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-blue-700 hover:underline font-medium inline-flex items-center gap-1"
+                {/* 3 chỉ số KPI: Tiến độ, Số lượng, Chất lượng */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                      <BarChart3 className="w-3.5 h-3.5 text-blue-700" />
+                      KPI Triển khai & Báo cáo
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        editingKpiId === task.id ? setEditingKpiId(null) : startEditKpi(task)
+                      }
+                      className="text-blue-700 font-semibold hover:underline"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" /> Mở file gốc
-                    </a>
+                      {editingKpiId === task.id ? 'Đóng' : 'Cập nhật KPI'}
+                    </button>
+                  </div>
+
+                  {editingKpiId === task.id ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-0.5">Tiến độ (%)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={kpiForm.kpi_progress}
+                          onChange={(e) =>
+                            setKpiForm({ ...kpiForm, kpi_progress: Number(e.target.value) })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-0.5">Số lượng</label>
+                        <input
+                          value={kpiForm.kpi_quantity}
+                          onChange={(e) => setKpiForm({ ...kpiForm, kpi_quantity: e.target.value })}
+                          placeholder="VD: 12/12 lớp"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-0.5">Chất lượng</label>
+                        <input
+                          value={kpiForm.kpi_quality}
+                          onChange={(e) => setKpiForm({ ...kpiForm, kpi_quality: e.target.value })}
+                          placeholder="VD: Đạt chuẩn / Tốt"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveKpi(task.id)}
+                          className="w-full py-1.5 px-3 rounded-lg bg-blue-900 text-white text-xs font-semibold hover:bg-blue-800"
+                        >
+                          Lưu KPI
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-slate-600">
+                          <span>Tiến độ</span>
+                          <span className="font-bold text-slate-900">{progress}%</span>
+                        </div>
+                        <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              progress >= 100
+                                ? 'bg-emerald-600'
+                                : progress >= 50
+                                ? 'bg-sky-600'
+                                : 'bg-amber-500'
+                            }`}
+                            style={{ width: `${progress}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className="text-slate-600">
+                        <span className="text-slate-500">Số lượng: </span>
+                        <strong className="text-slate-900">{task.kpi_quantity || 'Chưa cập nhật'}</strong>
+                      </div>
+                      <div className="text-slate-600">
+                        <span className="text-slate-500">Chất lượng: </span>
+                        <strong className="text-slate-900">{task.kpi_quality || 'Chưa đánh giá'}</strong>
+                      </div>
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          ))}
+
+                {task.documents && (
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500 flex-wrap">
+                    <span>
+                      Văn bản: <strong className="text-slate-700">{task.documents.title}</strong>
+                    </span>
+                    {task.documents.drive_web_view_link && (
+                      <a
+                        href={task.documents.drive_web_view_link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-700 hover:underline font-medium inline-flex items-center gap-1"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Mở file gốc
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

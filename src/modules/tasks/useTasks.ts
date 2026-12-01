@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { TaskItem, TaskStatus } from './types';
+import { TaskItem, TaskKpiUpdate, TaskStatus } from './types';
 
 export interface MergeSplitResultTask {
   department_id?: string | null;
@@ -24,7 +24,7 @@ export function useTasks() {
       .from('tasks')
       .select(
         `
-        id, document_id, department_id, department_name, task_description, deliverable, due_date, status, notes, updated_at,
+        id, document_id, department_id, department_name, task_description, deliverable, due_date, status, kpi_progress, kpi_quantity, kpi_quality, notes, updated_at,
         documents ( title, keywords, drive_web_view_link, approved_by_email )
       `,
       )
@@ -39,10 +39,12 @@ export function useTasks() {
   }, [fetchTasks]);
 
   const updateTaskStatus = async (taskId: string, newStatus: TaskStatus, userId?: string) => {
+    const kpiProgressPatch = newStatus === 'done' ? 100 : undefined;
     const { error } = await supabase
       .from('tasks')
       .update({
         status: newStatus,
+        ...(kpiProgressPatch !== undefined ? { kpi_progress: kpiProgressPatch } : {}),
         updated_by: userId ?? null,
         updated_at: new Date().toISOString(),
       })
@@ -50,7 +52,39 @@ export function useTasks() {
 
     if (error) throw error;
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)),
+      prev.map((t) =>
+        t.id === taskId
+          ? { ...t, status: newStatus, kpi_progress: kpiProgressPatch ?? t.kpi_progress }
+          : t,
+      ),
+    );
+  };
+
+  const updateTaskKpi = async (taskId: string, kpi: TaskKpiUpdate, userId?: string) => {
+    const clampedProgress = Math.max(0, Math.min(100, Math.round(kpi.kpi_progress)));
+    const { error } = await supabase
+      .from('tasks')
+      .update({
+        kpi_progress: clampedProgress,
+        kpi_quantity: kpi.kpi_quantity.trim(),
+        kpi_quality: kpi.kpi_quality.trim(),
+        updated_by: userId ?? null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', taskId);
+
+    if (error) throw error;
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              kpi_progress: clampedProgress,
+              kpi_quantity: kpi.kpi_quantity.trim(),
+              kpi_quality: kpi.kpi_quality.trim(),
+            }
+          : t,
+      ),
     );
   };
 
@@ -73,6 +107,9 @@ export function useTasks() {
       deliverable: rt.deliverable,
       due_date: rt.due_date || null,
       status: 'upcoming',
+      kpi_progress: 0,
+      kpi_quantity: '',
+      kpi_quality: '',
     }));
 
     const { error: insertErr } = await supabase.from('tasks').insert(payloads);
@@ -89,6 +126,7 @@ export function useTasks() {
     loading,
     fetchTasks,
     updateTaskStatus,
+    updateTaskKpi,
     applyMergeSplit,
   };
 }

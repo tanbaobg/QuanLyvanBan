@@ -126,6 +126,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
             loading={tasksHook.loading}
             userId={user.id}
             onUpdateStatus={tasksHook.updateTaskStatus}
+            onUpdateKpi={tasksHook.updateTaskKpi}
           />
         )}
 
