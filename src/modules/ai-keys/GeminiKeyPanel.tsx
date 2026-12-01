@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, KeyRound, Loader2, Plus, Power, Trash2 } from 'lucide-react';
+import { CheckCircle2, KeyRound, Loader2, Plus, Power, Trash2, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
 interface MaskedKeyRow {
@@ -13,7 +13,7 @@ interface MaskedKeyRow {
 export const GeminiKeyPanel: React.FC = () => {
   const [keys, setKeys] = useState<MaskedKeyRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [openModal, setOpenModal] = useState(false);
   const [keysText, setKeysText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -75,9 +75,8 @@ export const GeminiKeyPanel: React.FC = () => {
         }
         throw new Error(detail);
       }
-      setNotice(`Đã nạp thành công ${data.addedCount} Gemini API Key vào hệ thống xoay vòng!`);
+      setNotice(`Đã nạp thành công ${data.addedCount} Gemini API Key!`);
       setKeysText('');
-      setShowAddForm(false);
       await loadKeys();
     } catch (err) {
       setError((err as Error).message);
@@ -111,110 +110,141 @@ export const GeminiKeyPanel: React.FC = () => {
     await loadKeys();
   };
 
+  const activeCount = keys.filter((k) => k.is_active).length;
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <KeyRound className="w-5 h-5 text-indigo-700" />
+    <>
+      {/* Thẻ gọn 1 dòng trong trang Cài đặt */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <KeyRound className="w-5 h-5" />
+          </div>
           <div>
-            <h3 className="font-bold text-slate-900">Kho Gemini API Key (Tự động xoay vòng)</h3>
+            <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+              Kho Gemini API Key ({loading ? '...' : `${activeCount}/${keys.length} đang bật`})
+            </h3>
             <p className="text-xs text-slate-500">
-              Nạp nhiều API Key cùng lúc; khi 1 key hết quota miễn phí, AI tự động chuyển sang key tiếp theo.
+              Nạp nhiều API Key để tự động xoay vòng khi hết quota miễn phí.
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setShowAddForm((v) => !v)}
-          className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold flex items-center gap-1.5"
+          onClick={() => setOpenModal(true)}
+          className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          {showAddForm ? 'Đóng khung nạp' : 'Nạp API Gemini'}
+          <KeyRound className="w-4 h-4" /> Nạp & Quản lý API
         </button>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
-      )}
-      {notice && (
-        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {showAddForm && (
-        <form onSubmit={handleAddBulk} className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
-          <label className="block text-xs font-semibold text-indigo-950">
-            Dán danh sách Gemini API Key (mỗi dòng 1 key, hoặc cách nhau bởi dấu phẩy):
-          </label>
-          <textarea
-            rows={4}
-            required
-            value={keysText}
-            onChange={(e) => setKeysText(e.target.value)}
-            placeholder={'AIzaSyA...\nAIzaSyB...\nAIzaSyC...'}
-            className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono"
-          />
-          <div className="flex justify-end gap-2">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              {submitting ? 'Đang nạp...' : 'Lưu danh sách API'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {loading ? (
-        <p className="text-sm text-slate-500">Đang tải danh sách API Key...</p>
-      ) : keys.length === 0 ? (
-        <p className="text-xs text-slate-500">
-          Chưa có API Key nào được nạp trong DB (hệ thống đang dùng key dự phòng trong Secrets nếu có).
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {keys.map((k) => (
-            <div
-              key={k.id}
-              className="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2 text-sm"
-            >
-              <div>
-                <div className="font-mono text-xs font-semibold text-slate-900">{k.maskedKey}</div>
-                <div className="text-[11px] text-slate-500">
-                  {k.label} • {k.is_active ? 'Đang bật' : 'Đang tắt'}
-                </div>
+      {/* Cửa sổ Modal duy nhất chứa ô nạp và danh sách API */}
+      {openModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-indigo-700" />
+                <h3 className="font-bold text-slate-900">Quản lý Danh sách Gemini API Key</h3>
               </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleToggle(k.id, k.is_active)}
-                  className={`p-2 rounded-lg text-xs ${
-                    k.is_active
-                      ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                      : 'text-slate-400 bg-slate-100 hover:bg-slate-200'
-                  }`}
-                  title={k.is_active ? 'Tạm tắt' : 'Bật lại'}
-                >
-                  <Power className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(k.id)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
-                  title="Xóa key"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+              <button
+                type="button"
+                onClick={() => setOpenModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto">
+              {error && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                  {error}
+                </div>
+              )}
+              {notice && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{notice}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleAddBulk} className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+                <label className="block text-xs font-semibold text-indigo-950">
+                  Dán danh sách Gemini API Key (mỗi dòng 1 key, hoặc cách nhau dấu phẩy):
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={keysText}
+                  onChange={(e) => setKeysText(e.target.value)}
+                  placeholder={'AIzaSyA...\nAIzaSyB...'}
+                  className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    {submitting ? 'Đang nạp...' : 'Lưu danh sách API'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  Danh sách Key hiện có ({keys.length})
+                </div>
+                {loading ? (
+                  <p className="text-xs text-slate-500 py-2">Đang tải...</p>
+                ) : keys.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-2">
+                    Chưa có API Key nào được nạp trong DB.
+                  </p>
+                ) : (
+                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                    {keys.map((k) => (
+                      <div key={k.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                          <div className="font-mono font-semibold text-slate-900">{k.maskedKey}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {k.label} • {k.is_active ? 'Đang bật' : 'Đang tắt'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleToggle(k.id, k.is_active)}
+                            className={`p-1.5 rounded-lg ${
+                              k.is_active
+                                ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                                : 'text-slate-400 bg-slate-100 hover:bg-slate-200'
+                            }`}
+                            title={k.is_active ? 'Tạm tắt' : 'Bật lại'}
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(k.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                            title="Xóa key"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          ))}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 };

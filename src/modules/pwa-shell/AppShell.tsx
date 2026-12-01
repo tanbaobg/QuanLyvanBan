@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Building2,
   FilePenLine,
   FileSearch,
   FileText,
@@ -9,6 +8,7 @@ import {
   LogOut,
   Settings,
   Shield,
+  X,
 } from 'lucide-react';
 import { AuthUser, LoginView, UserManagementPanel, useAuth } from '../auth';
 import { GeminiKeyPanel } from '../ai-keys';
@@ -20,7 +20,7 @@ import { DriveAdminPanel, DriveConsentPage } from '../drive-storage';
 import { TasksHomeView, useTasks } from '../tasks';
 import { InstallPromptBanner } from './InstallPromptBanner';
 
-type TabKey = 'tasks' | 'analyze' | 'drafter' | 'documents' | 'departments' | 'admin';
+type TabKey = 'tasks' | 'documents' | 'settings';
 
 interface AuthenticatedShellProps {
   user: AuthUser;
@@ -36,19 +36,18 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   onSignOut,
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('tasks');
+  const [showDrafter, setShowDrafter] = useState(false);
+  const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [toast, setToast] = useState('');
 
   const deptHook = useDepartments();
   const docsHook = useDocuments();
   const tasksHook = useTasks();
 
-  const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode; show: boolean }> = [
-    { key: 'tasks', label: 'Nhiệm vụ', icon: <ListChecks className="w-4 h-4" />, show: true },
-    { key: 'analyze', label: 'Nạp văn bản', icon: <FileUp className="w-4 h-4" />, show: isAdmin },
-    { key: 'drafter', label: 'Soạn thảo', icon: <FilePenLine className="w-4 h-4" />, show: true },
-    { key: 'documents', label: 'Kho văn bản', icon: <FileSearch className="w-4 h-4" />, show: true },
-    { key: 'departments', label: 'Bộ phận', icon: <Building2 className="w-4 h-4" />, show: true },
-    { key: 'admin', label: 'Quản trị', icon: <Settings className="w-4 h-4" />, show: isAdmin },
+  const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
+    { key: 'tasks', label: 'Nhiệm vụ', icon: <ListChecks className="w-4 h-4" /> },
+    { key: 'documents', label: 'Văn bản', icon: <FileSearch className="w-4 h-4" /> },
+    { key: 'settings', label: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
@@ -67,24 +66,22 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
             </div>
           </div>
 
-          <nav className="hidden sm:flex items-center gap-1">
-            {navItems
-              .filter((item) => item.show)
-              .map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                    activeTab === item.key
-                      ? 'bg-blue-900 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              ))}
+          <nav className="hidden sm:flex items-center gap-1.5">
+            {navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  activeTab === item.key
+                    ? 'bg-blue-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2">
@@ -119,55 +116,99 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
       )}
 
       <main className="max-w-5xl mx-auto w-full px-4 py-5 flex-1">
+        {/* TAB 1: NHIỆM VỤ + GỢI Ý GỘP/TÁCH & SOẠN BÁO CÁO */}
         {activeTab === 'tasks' && (
-          <TasksHomeView
-            tasks={tasksHook.tasks}
-            departments={deptHook.departments}
-            loading={tasksHook.loading}
-            userId={user.id}
-            onUpdateStatus={tasksHook.updateTaskStatus}
-            onUpdateKpi={tasksHook.updateTaskKpi}
-          />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setShowDrafter(false)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                    !showDrafter ? 'bg-blue-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <ListChecks className="w-3.5 h-3.5" /> Danh sách nhiệm vụ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDrafter(true)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                    showDrafter ? 'bg-indigo-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <FilePenLine className="w-3.5 h-3.5" /> Gợi ý Gộp/Tách & Soạn báo cáo
+                </button>
+              </div>
+            </div>
+
+            {showDrafter ? (
+              <DocumentDrafterView
+                tasks={tasksHook.tasks}
+                departments={deptHook.departments}
+                canApplyMergeSplit={isAdmin}
+                onApplyMergeSplit={tasksHook.applyMergeSplit}
+              />
+            ) : (
+              <TasksHomeView
+                tasks={tasksHook.tasks}
+                departments={deptHook.departments}
+                loading={tasksHook.loading}
+                userId={user.id}
+                onUpdateStatus={tasksHook.updateTaskStatus}
+                onUpdateKpi={tasksHook.updateTaskKpi}
+              />
+            )}
+          </div>
         )}
 
-        {activeTab === 'analyze' && isAdmin && (
-          <DocumentAnalyzerView
-            departments={deptHook.departments}
-            onApproveAndSave={async (file, draft) => {
-              await docsHook.approveAndSaveDocument(file, draft, user);
-              await tasksHook.fetchTasks();
-              setToast('Đã duyệt, lưu file gốc lên Google Drive và cập nhật danh sách nhiệm vụ!');
-              setActiveTab('tasks');
-            }}
-          />
-        )}
-
-        {activeTab === 'drafter' && (
-          <DocumentDrafterView
-            tasks={tasksHook.tasks}
-            departments={deptHook.departments}
-            canApplyMergeSplit={isAdmin}
-            onApplyMergeSplit={tasksHook.applyMergeSplit}
-          />
-        )}
-
+        {/* TAB 2: VĂN BẢN (GỘP NẠP VĂN BẢN + KHO VĂN BẢN) */}
         {activeTab === 'documents' && (
-          <DocumentsArchiveView documents={docsHook.documents} loading={docsHook.loading} />
+          <div className="space-y-5">
+            {isAdmin && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAnalyzer((v) => !v)}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition ${
+                    showAnalyzer
+                      ? 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                      : 'bg-blue-900 text-white hover:bg-blue-800'
+                  }`}
+                >
+                  {showAnalyzer ? <X className="w-4 h-4" /> : <FileUp className="w-4 h-4" />}
+                  {showAnalyzer ? 'Đóng khung nạp văn bản' : '+ Nạp văn bản mới (AI phân tích)'}
+                </button>
+              </div>
+            )}
+
+            {isAdmin && showAnalyzer && (
+              <DocumentAnalyzerView
+                departments={deptHook.departments}
+                onApproveAndSave={async (file, draft) => {
+                  await docsHook.approveAndSaveDocument(file, draft, user);
+                  await tasksHook.fetchTasks();
+                  setShowAnalyzer(false);
+                  setToast('Đã duyệt, lưu file gốc lên Google Drive và cập nhật danh sách nhiệm vụ!');
+                }}
+              />
+            )}
+
+            <DocumentsArchiveView documents={docsHook.documents} loading={docsHook.loading} />
+          </div>
         )}
 
-        {activeTab === 'departments' && (
-          <DepartmentsManager
-            departments={deptHook.departments}
-            canEdit={isAdmin}
-            onAdd={deptHook.addDepartment}
-            onUpdate={deptHook.updateDepartment}
-            onDelete={deptHook.deleteDepartment}
-          />
-        )}
-
-        {activeTab === 'admin' && isAdmin && (
+        {/* TAB 3: CÀI ĐẶT (BỘ PHẬN + KHO API GEMINI + QUẢN TRỊ DRIVE + PHÂN QUYỀN) */}
+        {activeTab === 'settings' && (
           <div className="space-y-6">
-            <GeminiKeyPanel />
+            {isAdmin && <GeminiKeyPanel />}
+            <DepartmentsManager
+              departments={deptHook.departments}
+              canEdit={isAdmin}
+              onAdd={deptHook.addDepartment}
+              onUpdate={deptHook.updateDepartment}
+              onDelete={deptHook.deleteDepartment}
+            />
             {isSuperadmin && (
               <>
                 <DriveAdminPanel isSuperadmin={isSuperadmin} />
@@ -179,21 +220,19 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
       </main>
 
       <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex justify-around py-1.5 px-1">
-        {navItems
-          .filter((item) => item.show)
-          .map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setActiveTab(item.key)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[11px] font-medium ${
-                activeTab === item.key ? 'text-blue-900 font-bold' : 'text-slate-500'
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+        {navItems.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setActiveTab(item.key)}
+            className={`flex flex-col items-center gap-0.5 px-4 py-1 rounded-xl text-[11px] font-medium ${
+              activeTab === item.key ? 'text-blue-900 font-bold' : 'text-slate-500'
+            }`}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
       </nav>
     </div>
   );
