@@ -29,7 +29,7 @@ jobs:
 
       - name: Set Edge Function Secrets
         run: |
-          supabase secrets set \
+          supabase secrets set --yes \
             GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}" \
             GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" \
             GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}"
