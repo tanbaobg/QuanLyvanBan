@@ -40,8 +40,8 @@ jobs:
           supabase functions deploy analyze-document --no-verify-jwt --yes
           supabase functions deploy suggest-departments --no-verify-jwt --yes
           supabase functions deploy draft-and-optimize --no-verify-jwt --yes
-          supabase functions deploy manage-gemini-keys --yes
-          supabase functions deploy drive-invite --yes
+          supabase functions deploy manage-gemini-keys --no-verify-jwt --yes
+          supabase functions deploy drive-invite --no-verify-jwt --yes
           supabase functions deploy drive-oauth-callback --no-verify-jwt --yes
-          supabase functions deploy drive-upload --yes
-          supabase functions deploy drive-migrate --yes
+          supabase functions deploy drive-upload --no-verify-jwt --yes
+          supabase functions deploy drive-migrate --no-verify-jwt --yes

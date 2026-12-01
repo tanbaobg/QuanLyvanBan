@@ -55,7 +55,16 @@ export const GeminiKeyPanel: React.FC = () => {
         body: { action: 'add_bulk', keysText },
       });
       if (fnErr || data?.error) {
-        throw new Error(data?.error || fnErr?.message || 'Nạp API Key thất bại.');
+        let detail = data?.error || fnErr?.message || 'Nạp API Key thất bại.';
+        if (fnErr && 'context' in fnErr && fnErr.context instanceof Response) {
+          try {
+            const errJson = await fnErr.context.json();
+            if (errJson?.error) detail = errJson.error;
+          } catch {
+            // ignore
+          }
+        }
+        throw new Error(detail);
       }
       setNotice(`Đã nạp thành công ${data.addedCount} Gemini API Key vào hệ thống xoay vòng!`);
       setKeysText('');

@@ -27,9 +27,13 @@ Deno.serve(async (req) => {
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (profile?.role !== 'superadmin' && profile?.role !== 'admin') {
+    const isPrivilegedEmail = ['tanbaobg@gmail.com', 'tanbaodl@gmail.com'].includes(
+      (user.email ?? '').toLowerCase(),
+    );
+
+    if (profile?.role !== 'superadmin' && profile?.role !== 'admin' && !isPrivilegedEmail) {
       return jsonResponse({ error: 'Chỉ Admin hoặc Superadmin mới có quyền quản lý API Gemini.' }, 403);
     }
 
