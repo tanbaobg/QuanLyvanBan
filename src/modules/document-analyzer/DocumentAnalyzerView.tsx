@@ -47,7 +47,16 @@ export const DocumentAnalyzerView: React.FC<DocumentAnalyzerViewProps> = ({
       });
 
       if (fnErr || data?.error) {
-        throw new Error(data?.error || fnErr?.message || 'Phân tích AI thất bại.');
+        let detail = data?.error || fnErr?.message || 'Phân tích AI thất bại.';
+        if (fnErr && 'context' in fnErr && fnErr.context instanceof Response) {
+          try {
+            const errJson = await fnErr.context.json();
+            if (errJson?.error) detail = errJson.error;
+          } catch {
+            // ignore parse error
+          }
+        }
+        throw new Error(detail);
       }
 
       const rawTasks = (data.tasks as Array<Omit<DraftTask, 'tempId'>>) ?? [];

@@ -69,7 +69,16 @@ export const DepartmentsManager: React.FC<DepartmentsManagerProps> = ({
         body: { level: level.trim(), unitDescription: unitDescription.trim() },
       });
       if (fnErr || data?.error) {
-        throw new Error(data?.error || fnErr?.message || 'Không thể lấy gợi ý từ AI.');
+        let detail = data?.error || fnErr?.message || 'Không thể lấy gợi ý từ AI.';
+        if (fnErr && 'context' in fnErr && fnErr.context instanceof Response) {
+          try {
+            const errJson = await fnErr.context.json();
+            if (errJson?.error) detail = errJson.error;
+          } catch {
+            // ignore parse error
+          }
+        }
+        throw new Error(detail);
       }
       setSuggestions((data?.suggestions as SuggestedDept[]) ?? []);
     } catch (err) {
