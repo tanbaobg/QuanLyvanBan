@@ -31,7 +31,16 @@ export const GeminiKeyPanel: React.FC = () => {
         body: { action: 'list' },
       });
       if (fnErr || data?.error) {
-        throw new Error(data?.error || fnErr?.message || 'Không tải được danh sách API Key.');
+        let detail = data?.error || fnErr?.message || 'Không tải được danh sách API Key.';
+        if (fnErr && 'context' in fnErr && fnErr.context instanceof Response) {
+          try {
+            const errJson = await fnErr.context.json();
+            if (errJson?.error) detail = errJson.error;
+          } catch {
+            // ignore
+          }
+        }
+        throw new Error(detail);
       }
       setKeys((data?.keys as MaskedKeyRow[]) ?? []);
     } catch (err) {
