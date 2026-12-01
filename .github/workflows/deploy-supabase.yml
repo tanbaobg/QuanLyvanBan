@@ -39,6 +39,7 @@ jobs:
           supabase functions deploy google-auth --no-verify-jwt --yes
           supabase functions deploy analyze-document --no-verify-jwt --yes
           supabase functions deploy suggest-departments --no-verify-jwt --yes
+          supabase functions deploy draft-and-optimize --no-verify-jwt --yes
           supabase functions deploy drive-invite --yes
           supabase functions deploy drive-oauth-callback --no-verify-jwt --yes
           supabase functions deploy drive-upload --yes

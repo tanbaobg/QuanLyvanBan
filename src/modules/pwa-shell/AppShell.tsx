@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Building2,
+  FilePenLine,
   FileSearch,
   FileText,
   FileUp,
@@ -12,12 +13,13 @@ import {
 import { AuthUser, LoginView, UserManagementPanel, useAuth } from '../auth';
 import { DepartmentsManager, useDepartments } from '../departments';
 import { DocumentAnalyzerView } from '../document-analyzer';
+import { DocumentDrafterView } from '../document-drafter';
 import { DocumentsArchiveView, useDocuments } from '../documents';
 import { DriveAdminPanel, DriveConsentPage } from '../drive-storage';
 import { TasksHomeView, useTasks } from '../tasks';
 import { InstallPromptBanner } from './InstallPromptBanner';
 
-type TabKey = 'tasks' | 'analyze' | 'documents' | 'departments' | 'admin';
+type TabKey = 'tasks' | 'analyze' | 'drafter' | 'documents' | 'departments' | 'admin';
 
 interface AuthenticatedShellProps {
   user: AuthUser;
@@ -42,6 +44,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode; show: boolean }> = [
     { key: 'tasks', label: 'Nhiệm vụ', icon: <ListChecks className="w-4 h-4" />, show: true },
     { key: 'analyze', label: 'Nạp văn bản', icon: <FileUp className="w-4 h-4" />, show: isAdmin },
+    { key: 'drafter', label: 'Soạn thảo', icon: <FilePenLine className="w-4 h-4" />, show: true },
     { key: 'documents', label: 'Kho văn bản', icon: <FileSearch className="w-4 h-4" />, show: true },
     { key: 'departments', label: 'Bộ phận', icon: <Building2 className="w-4 h-4" />, show: true },
     { key: 'admin', label: 'Quản trị Drive', icon: <Settings className="w-4 h-4" />, show: isSuperadmin },
@@ -134,6 +137,15 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
               setToast('Đã duyệt, lưu file gốc lên Google Drive và cập nhật danh sách nhiệm vụ!');
               setActiveTab('tasks');
             }}
+          />
+        )}
+
+        {activeTab === 'drafter' && (
+          <DocumentDrafterView
+            tasks={tasksHook.tasks}
+            departments={deptHook.departments}
+            canApplyMergeSplit={isAdmin}
+            onApplyMergeSplit={tasksHook.applyMergeSplit}
           />
         )}
 

@@ -64,6 +64,16 @@
       "contracts": "src/modules/tasks/index.ts"
     },
     {
+      "name": "document-drafter",
+      "path": "src/modules/document-drafter",
+      "role": "Gợi ý gộp/tách nhiệm vụ trùng lặp bằng AI và soạn thảo văn bản thực hiện / báo cáo, xuất Word/PDF",
+      "characteristics": "Gọi Supabase Edge Function draft-and-optimize, xuất Word chuẩn thể thức hành chính",
+      "inputs": ["TaskItem[]", "Department[]", "DraftRequest"],
+      "outputs": ["MergeSplitSuggestion[]", "GeneratedDraft"],
+      "dependencies": ["tasks", "departments"],
+      "contracts": "src/modules/document-drafter/index.ts"
+    },
+    {
       "name": "pwa-shell",
       "path": "src/modules/pwa-shell",
       "role": "Khung giao diện điều hướng, cấu hình PWA cài đặt đa nền tảng (Windows/Android/iOS) và MathJax",
