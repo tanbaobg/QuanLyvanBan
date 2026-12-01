@@ -11,4 +11,5 @@ Tài liệu tra cứu kiến trúc module độc lập. Trước khi chỉnh s�
 | `documents` | `src/modules/documents` | Lưu văn bản đã duyệt, file gốc Drive & tra cứu | `auth`, `drive-storage` | `src/modules/documents/index.ts` |
 | `tasks` | `src/modules/tasks` | Trang chủ danh sách nhiệm vụ & lọc trạng thái | `auth`, `departments`, `documents` | `src/modules/tasks/index.ts` |
 | `document-drafter` | `src/modules/document-drafter` | Gợi ý gộp/tách nhiệm vụ & soạn thảo văn bản/báo cáo | `tasks`, `departments` | `src/modules/document-drafter/index.ts` |
+| `ai-keys` | `src/modules/ai-keys` | Nạp & xoay vòng nhiều Gemini API Key | `auth` | `src/modules/ai-keys/index.ts` |
 | `pwa-shell` | `src/modules/pwa-shell` | Layout, điều hướng, PWA install banner, MathJax | Tất cả qua `index.ts` | `src/modules/pwa-shell/index.ts` |

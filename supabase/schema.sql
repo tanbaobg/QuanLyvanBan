@@ -118,13 +118,25 @@ create table if not exists public.tasks (
 create index if not exists idx_tasks_status on public.tasks (status);
 create index if not exists idx_tasks_due_date on public.tasks (due_date asc);
 
--- 6. Bật RLS & Chính sách bảo mật
+-- 6. Bảng AI API Keys (Lưu danh sách nhiều Gemini API Key để xoay vòng tự động)
+create table if not exists public.ai_api_keys (
+  id uuid primary key default gen_random_uuid(),
+  label text not null default 'Gemini Key',
+  api_key text not null unique,
+  is_active boolean not null default true,
+  last_error text,
+  added_by uuid references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+-- 7. Bật RLS & Chính sách bảo mật
 alter table public.profiles enable row level security;
 alter table public.departments enable row level security;
 alter table public.drive_accounts enable row level security;
 alter table public.drive_invitations enable row level security;
 alter table public.documents enable row level security;
 alter table public.tasks enable row level security;
+alter table public.ai_api_keys enable row level security;
 
 -- Helper check role
 create or replace function public.is_admin_or_superadmin()

@@ -1,42 +1,10 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { callGeminiWithPool } from '../_shared/gemini.ts';
 
 interface DepartmentInput {
   id: string;
   name: string;
   description: string;
-}
-
-async function callGeminiAnalyze(
-  geminiKey: string,
-  parts: Array<Record<string, unknown>>,
-): Promise<string> {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  let lastErr = '';
-
-  for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2,
-          },
-        }),
-      },
-    );
-
-    if (res.ok) {
-      const result = await res.json();
-      return (result?.candidates?.[0]?.content?.parts?.[0]?.text as string) ?? '{}';
-    }
-    lastErr = `${model}: ${await res.text()}`;
-  }
-
-  throw new Error(`Gemini API lỗi: ${lastErr}`);
 }
 
 Deno.serve(async (req) => {
@@ -45,14 +13,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const geminiKey = (Deno.env.get('GEMINI_API_KEY') ?? '').trim();
-    if (!geminiKey) {
-      return jsonResponse(
-        { error: 'Chưa cấu hình GEMINI_API_KEY trong GitHub Secrets / Supabase Secrets.' },
-        400,
-      );
-    }
-
     const { text, fileBase64, mimeType, filename, departments } = await req.json() as {
       text?: string;
       fileBase64?: string;
@@ -99,7 +59,7 @@ Chỉ đề xuất những bộ phận thực sự liên quan theo vai trò đã
       });
     }
 
-    const rawText = await callGeminiAnalyze(geminiKey, parts);
+    const rawText = await callGeminiWithPool(parts, 0.2);
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
     const parsed = JSON.parse(cleaned);
 

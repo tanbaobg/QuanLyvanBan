@@ -74,6 +74,16 @@
       "contracts": "src/modules/document-drafter/index.ts"
     },
     {
+      "name": "ai-keys",
+      "path": "src/modules/ai-keys",
+      "role": "Quản lý nạp hàng loạt nhiều Gemini API Key để xoay vòng tự động",
+      "characteristics": "Che ký tự key ở UI, chỉ Edge Function service_role đọc key đầy đủ",
+      "inputs": ["Danh sách API key nhiều dòng"],
+      "outputs": ["MaskedKeyRow[]", "CRUD via manage-gemini-keys"],
+      "dependencies": ["auth"],
+      "contracts": "src/modules/ai-keys/index.ts"
+    },
+    {
       "name": "pwa-shell",
       "path": "src/modules/pwa-shell",
       "role": "Khung giao diện điều hướng, cấu hình PWA cài đặt đa nền tảng (Windows/Android/iOS) và MathJax",

@@ -1,4 +1,5 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { callGeminiWithPool } from '../_shared/gemini.ts';
 
 interface TaskPayload {
   id: string;
@@ -12,50 +13,12 @@ interface TaskPayload {
   document_title?: string;
 }
 
-async function callGemini(geminiKey: string, prompt: string, temperature = 0.25): Promise<string> {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  let lastErr = '';
-
-  for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature,
-          },
-        }),
-      },
-    );
-
-    if (res.ok) {
-      const result = await res.json();
-      return (result?.candidates?.[0]?.content?.parts?.[0]?.text as string) ?? '{}';
-    }
-    lastErr = `${model}: ${await res.text()}`;
-  }
-
-  throw new Error(`Gemini API lỗi: ${lastErr}`);
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const geminiKey = (Deno.env.get('GEMINI_API_KEY') ?? '').trim();
-    if (!geminiKey) {
-      return jsonResponse(
-        { error: 'Chưa cấu hình GEMINI_API_KEY trong GitHub Secrets / Supabase Secrets.' },
-        400,
-      );
-    }
-
     const body = await req.json() as {
       action: 'suggest_merge_split' | 'draft_document';
       tasks: TaskPayload[];
@@ -105,13 +68,12 @@ Trả về ĐÚNG 1 đối tượng JSON:
 }
 Nếu các nhiệm vụ đã tối ưu và không có trùng lặp đáng kể, trả về {"suggestions": []}.`;
 
-      const raw = await callGemini(geminiKey, prompt, 0.2);
+      const raw = await callGeminiWithPool([{ text: prompt }], 0.2);
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
       return jsonResponse({ suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [] });
     }
 
-    // action === 'draft_document'
     const docTypeLabels: Record<string, string> = {
       ke_hoach: 'KẾ HOẠCH THỰC HIỆN',
       cong_van: 'CÔNG VĂN TRIỂN KHAI THỰC HIỆN',
@@ -150,7 +112,7 @@ Trả về ĐÚNG 1 đối tượng JSON:
   "recipient_list": ["Ban Giám Hiệu (để b/c)", "Các bộ phận liên quan (để t/h)", "Lưu: VT"]
 }`;
 
-    const raw = await callGemini(geminiKey, prompt, 0.3);
+    const raw = await callGeminiWithPool([{ text: prompt }], 0.3);
     const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
     const parsed = JSON.parse(cleaned);
     return jsonResponse({ draft: parsed });

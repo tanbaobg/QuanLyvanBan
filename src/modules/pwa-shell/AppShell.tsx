@@ -11,6 +11,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { AuthUser, LoginView, UserManagementPanel, useAuth } from '../auth';
+import { GeminiKeyPanel } from '../ai-keys';
 import { DepartmentsManager, useDepartments } from '../departments';
 import { DocumentAnalyzerView } from '../document-analyzer';
 import { DocumentDrafterView } from '../document-drafter';
@@ -47,7 +48,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
     { key: 'drafter', label: 'Soạn thảo', icon: <FilePenLine className="w-4 h-4" />, show: true },
     { key: 'documents', label: 'Kho văn bản', icon: <FileSearch className="w-4 h-4" />, show: true },
     { key: 'departments', label: 'Bộ phận', icon: <Building2 className="w-4 h-4" />, show: true },
-    { key: 'admin', label: 'Quản trị Drive', icon: <Settings className="w-4 h-4" />, show: isSuperadmin },
+    { key: 'admin', label: 'Quản trị', icon: <Settings className="w-4 h-4" />, show: isAdmin },
   ];
 
   return (
@@ -163,10 +164,15 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
           />
         )}
 
-        {activeTab === 'admin' && isSuperadmin && (
+        {activeTab === 'admin' && isAdmin && (
           <div className="space-y-6">
-            <DriveAdminPanel isSuperadmin={isSuperadmin} />
-            <UserManagementPanel currentUser={user} />
+            <GeminiKeyPanel />
+            {isSuperadmin && (
+              <>
+                <DriveAdminPanel isSuperadmin={isSuperadmin} />
+                <UserManagementPanel currentUser={user} />
+              </>
+            )}
           </div>
         )}
       </main>
