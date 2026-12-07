@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Baby,
   FilePenLine,
   FileSearch,
   FileText,
@@ -17,10 +18,11 @@ import { DocumentAnalyzerView } from '../document-analyzer';
 import { DocumentDrafterView } from '../document-drafter';
 import { DocumentsArchiveView, useDocuments } from '../documents';
 import { DriveAdminPanel, DriveConsentPage } from '../drive-storage';
+import { PreschoolView } from '../preschool';
 import { TasksHomeView, useTasks } from '../tasks';
 import { InstallPromptBanner } from './InstallPromptBanner';
 
-type TabKey = 'tasks' | 'documents' | 'settings';
+type TabKey = 'tasks' | 'documents' | 'preschool' | 'settings';
 
 interface AuthenticatedShellProps {
   user: AuthUser;
@@ -47,6 +49,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: 'tasks', label: 'Nhiệm vụ', icon: <ListChecks className="w-4 h-4" /> },
     { key: 'documents', label: 'Văn bản', icon: <FileSearch className="w-4 h-4" /> },
+    { key: 'preschool', label: 'Mầm non', icon: <Baby className="w-4 h-4" /> },
     { key: 'settings', label: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -198,7 +201,10 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
           </div>
         )}
 
-        {/* TAB 3: CÀI ĐẶT (BỘ PHẬN + KHO API GEMINI + QUẢN TRỊ DRIVE + PHÂN QUYỀN) */}
+        {/* TAB 3: MẦM NON */}
+        {activeTab === 'preschool' && <PreschoolView />}
+
+        {/* TAB 4: CÀI ĐẶT (BỘ PHẬN + KHO API GEMINI + QUẢN TRỊ DRIVE + PHÂN QUYỀN) */}
         {activeTab === 'settings' && (
           <div className="space-y-6">
             {isAdmin && <GeminiKeyPanel />}

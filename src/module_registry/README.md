@@ -12,4 +12,5 @@ Tài liệu tra cứu kiến trúc module độc lập. Trước khi chỉnh s�
 | `tasks` | `src/modules/tasks` | Trang chủ danh sách nhiệm vụ & lọc trạng thái | `auth`, `departments`, `documents` | `src/modules/tasks/index.ts` |
 | `document-drafter` | `src/modules/document-drafter` | Gợi ý gộp/tách nhiệm vụ & soạn thảo văn bản/báo cáo | `tasks`, `departments` | `src/modules/document-drafter/index.ts` |
 | `ai-keys` | `src/modules/ai-keys` | Nạp & xoay vòng nhiều Gemini API Key | `auth` | `src/modules/ai-keys/index.ts` |
+| `preschool` | `src/modules/preschool` | Phân hệ Mầm non: tính Tiền Tháng & xuất Excel `Thang<N>` | `auth` | `src/modules/preschool/index.ts` |
 | `pwa-shell` | `src/modules/pwa-shell` | Layout, điều hướng, PWA install banner, MathJax | Tất cả qua `index.ts` | `src/modules/pwa-shell/index.ts` |

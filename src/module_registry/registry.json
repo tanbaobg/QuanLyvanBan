@@ -84,6 +84,16 @@
       "contracts": "src/modules/ai-keys/index.ts"
     },
     {
+      "name": "preschool",
+      "path": "src/modules/preschool",
+      "role": "Phân hệ Mầm non: tính Tiền Tháng cho phụ huynh nộp và xuất Excel tên sheet Thang<N>",
+      "characteristics": "Hỗ trợ cấu hình chung cả lớp (ngày học, khoản thu, hệ số trừ) và chi tiết từng học sinh",
+      "inputs": ["ClassFeeConfig", "StudentFeeRow[]"],
+      "outputs": ["Bảng tính tiền nộp từng phụ huynh", "File Excel (.xlsx) sheet Thang<N>"],
+      "dependencies": ["auth"],
+      "contracts": "src/modules/preschool/index.ts"
+    },
+    {
       "name": "pwa-shell",
       "path": "src/modules/pwa-shell",
       "role": "Khung giao diện điều hướng, cấu hình PWA cài đặt đa nền tảng (Windows/Android/iOS) và MathJax",
