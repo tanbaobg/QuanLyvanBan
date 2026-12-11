@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import { calculateStudentFee } from './feeCalculator';
+import { calculateStudentFee, parseAbsenceDeduction } from './feeCalculator';
 import { ClassFeeConfig, StudentFeeRow } from './types';
 
 export function exportMonthlyFeeExcel(
@@ -14,14 +14,19 @@ export function exportMonthlyFeeExcel(
   rows.push(['Số ngày học chung cả lớp:', config.totalClassDays, 'ngày']);
   rows.push([]);
   rows.push(['PHẦN CHUNG CÁC KHOẢN THU']);
-  rows.push(['Tên khoản thu', 'Đơn giá (VNĐ)', 'Cách tính', 'Hệ số trừ khi nghỉ']);
+  rows.push(['Tên khoản thu', 'Đơn giá (VNĐ)', 'Cách tính', 'Mức trừ khi nghỉ']);
 
   for (const item of config.feeItems) {
+    const parsed = parseAbsenceDeduction(item.absenceDeductionRule, item.absenceDeductionRate);
+    const ruleLabel =
+      parsed.mode === 'percent'
+        ? `${Math.round(parsed.value * 100)}%`
+        : `${parsed.value.toLocaleString('vi-VN')} đ/ngày`;
     rows.push([
       item.name,
       item.amount,
       item.billingMode === 'per_day' ? 'Theo ngày' : 'Trọn tháng',
-      item.absenceDeductionRate,
+      ruleLabel,
     ]);
   }
 

@@ -6,8 +6,14 @@ export interface FeeItem {
   /** Đơn giá: theo ngày (nếu per_day) hoặc cả tháng (nếu monthly), đơn vị VNĐ */
   amount: number;
   billingMode: FeeBillingMode;
-  /** Hệ số trừ khi học sinh nghỉ học (0 = không trừ, 1 = trừ 100%, 0.5 = trừ 50%) */
-  absenceDeductionRate: number;
+  /**
+   * Mức trừ khi học sinh nghỉ học:
+   * - Có ký tự "%" (VD: "100%", "50%", "0%"): trừ theo tỷ lệ % trên tiền ngày nghỉ
+   * - Không có ký tự "%" (VD: "20000"): trừ trực tiếp số tiền (VNĐ) cho mỗi ngày nghỉ
+   */
+  absenceDeductionRule: string;
+  /** Giữ tương thích ngược với dữ liệu cũ nếu chưa có absenceDeductionRule */
+  absenceDeductionRate?: number;
 }
 
 export interface ClassFeeConfig {

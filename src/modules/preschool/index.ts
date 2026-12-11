@@ -5,6 +5,12 @@ export type {
   StudentFeeResult,
   StudentFeeRow,
 } from './types';
-export { calculateItemFee, calculateStudentFee, roundMoney } from './feeCalculator';
+export type { ParsedDeductionRule } from './feeCalculator';
+export {
+  calculateItemFee,
+  calculateStudentFee,
+  parseAbsenceDeduction,
+  roundMoney,
+} from './feeCalculator';
 export { exportMonthlyFeeExcel } from './excelExport';
 export { PreschoolView } from './PreschoolView';

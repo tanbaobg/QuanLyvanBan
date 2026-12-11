@@ -1,5 +1,35 @@
 import { ClassFeeConfig, FeeItem, StudentFeeResult, StudentFeeRow } from './types';
 
+export interface ParsedDeductionRule {
+  mode: 'percent' | 'fixed_amount';
+  /** Nếu mode === 'percent': tỷ lệ 0..1. Nếu mode === 'fixed_amount': số tiền VNĐ trừ cho mỗi ngày nghỉ */
+  value: number;
+}
+
+export function parseAbsenceDeduction(
+  rule?: string,
+  legacyRate?: number,
+): ParsedDeductionRule {
+  if (rule !== undefined && rule !== null && rule.trim() !== '') {
+    const trimmed = rule.trim();
+    if (trimmed.includes('%')) {
+      const num = parseFloat(trimmed.replace(/%/g, '').replace(/,/g, '.'));
+      const pct = Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : 0;
+      return { mode: 'percent', value: pct / 100 };
+    }
+    // Không có ký tự "%" -> nhập trực tiếp số tiền được trừ mỗi ngày nghỉ
+    const cleanedNumber = trimmed.replace(/[.,\s]/g, '');
+    const amount = parseFloat(cleanedNumber);
+    return {
+      mode: 'fixed_amount',
+      value: Number.isFinite(amount) ? Math.max(0, amount) : 0,
+    };
+  }
+
+  const rate = Number.isFinite(legacyRate) ? Math.max(0, Math.min(1, legacyRate ?? 0)) : 0;
+  return { mode: 'percent', value: rate };
+}
+
 export function calculateItemFee(
   item: FeeItem,
   totalClassDays: number,
@@ -10,16 +40,24 @@ export function calculateItemFee(
 
   const safeAttended = Math.max(0, Math.min(attendedDays, totalClassDays));
   const absentDays = Math.max(0, totalClassDays - safeAttended);
-  const deductionRate = Math.max(0, Math.min(1, item.absenceDeductionRate));
+  const parsed = parseAbsenceDeduction(item.absenceDeductionRule, item.absenceDeductionRate);
 
+  if (parsed.mode === 'fixed_amount') {
+    const fullAmount =
+      item.billingMode === 'per_day' ? item.amount * totalClassDays : item.amount;
+    const deduction = absentDays * parsed.value;
+    return Math.max(0, Math.round(fullAmount - deduction));
+  }
+
+  // parsed.mode === 'percent'
   if (item.billingMode === 'per_day') {
     const fullMonthAmount = item.amount * totalClassDays;
-    const deduction = absentDays * item.amount * deductionRate;
+    const deduction = absentDays * item.amount * parsed.value;
     return Math.max(0, Math.round(fullMonthAmount - deduction));
   }
 
   // billingMode === 'monthly'
-  const deduction = item.amount * (absentDays / totalClassDays) * deductionRate;
+  const deduction = item.amount * (absentDays / totalClassDays) * parsed.value;
   return Math.max(0, Math.round(item.amount - deduction));
 }
 
