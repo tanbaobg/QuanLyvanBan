@@ -180,3 +180,35 @@ create policy "Admin insert/delete tasks" on public.tasks for insert to authenti
 create policy "Admin delete tasks" on public.tasks for delete to authenticated using (public.is_admin_or_superadmin());
 
 -- Danh mục bộ phận mặc định để rỗng, quản trị viên tự thiết lập hoặc dùng nút Gợi ý AI trên giao diện.
+
+-- ============================================================
+-- Lớp dạy của giáo viên (Google Drive cá nhân) — Spec 006
+-- ============================================================
+create table if not exists public.teacher_google_tokens (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  refresh_token text not null,
+  scopes text not null default '',
+  updated_at timestamptz not null default now()
+);
+-- Không tạo policy nào: client không đọc được refresh token, chỉ Edge Function (service_role) truy cập.
+alter table public.teacher_google_tokens enable row level security;
+
+create table if not exists public.teacher_classes (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  folder_name text not null,
+  drive_folder_id text not null,
+  ds_sheet_id text,
+  ds_sheet_url text,
+  updated_at timestamptz not null default now(),
+  unique (owner_id, folder_name)
+);
+alter table public.teacher_classes enable row level security;
+
+drop policy if exists "Teacher reads own classes" on public.teacher_classes;
+create policy "Teacher reads own classes" on public.teacher_classes
+  for select to authenticated using (owner_id = auth.uid());
+
+grant all on public.teacher_google_tokens to service_role;
+grant all on public.teacher_classes to authenticated, service_role;

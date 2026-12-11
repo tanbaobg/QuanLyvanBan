@@ -93,7 +93,7 @@ export function useAuth() {
     };
   }, [loadProfile]);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (forceConsent = false) => {
     if (!isSupabaseConfigured) return;
     const { data, error } = await supabase.functions.invoke('google-auth', {
       body: { action: 'get_client_id' },
@@ -111,8 +111,10 @@ export function useAuth() {
       client_id: data.clientId,
       redirect_uri: redirectUri,
       response_type: 'code',
-      scope: 'openid email profile',
-      prompt: 'select_account',
+      scope: 'openid email profile https://www.googleapis.com/auth/drive.file',
+      access_type: 'offline',
+      include_granted_scopes: 'true',
+      prompt: forceConsent ? 'consent select_account' : 'select_account',
       state: 'google_login',
     });
     window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;

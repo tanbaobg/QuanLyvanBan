@@ -20,6 +20,7 @@ import { DocumentsArchiveView, useDocuments } from '../documents';
 import { DriveAdminPanel, DriveConsentPage } from '../drive-storage';
 import { PreschoolView } from '../preschool';
 import { TasksHomeView, useTasks } from '../tasks';
+import { TeacherClassesPanel, useTeacherClasses } from '../teacher-classes';
 import { InstallPromptBanner } from './InstallPromptBanner';
 
 type TabKey = 'tasks' | 'documents' | 'preschool' | 'settings';
@@ -29,6 +30,7 @@ interface AuthenticatedShellProps {
   isAdmin: boolean;
   isSuperadmin: boolean;
   onSignOut: () => Promise<void>;
+  onRequestDriveConsent: () => Promise<void>;
 }
 
 const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
@@ -36,6 +38,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   isAdmin,
   isSuperadmin,
   onSignOut,
+  onRequestDriveConsent,
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>('tasks');
   const [showDrafter, setShowDrafter] = useState(false);
@@ -45,6 +48,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
   const deptHook = useDepartments();
   const docsHook = useDocuments();
   const tasksHook = useTasks();
+  const classesHook = useTeacherClasses(activeTab === 'preschool');
 
   const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: 'tasks', label: 'Nhiệm vụ', icon: <ListChecks className="w-4 h-4" /> },
@@ -202,7 +206,18 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
         )}
 
         {/* TAB 3: MẦM NON */}
-        {activeTab === 'preschool' && <PreschoolView />}
+        {activeTab === 'preschool' && (
+          <PreschoolView
+            classOptions={classesHook.classes}
+            onLoadClassStudents={classesHook.getStudents}
+            renderClassesManager={() => (
+              <TeacherClassesPanel
+                state={classesHook}
+                onRequestDriveConsent={onRequestDriveConsent}
+              />
+            )}
+          />
+        )}
 
         {/* TAB 4: CÀI ĐẶT (BỘ PHẬN + KHO API GEMINI + QUẢN TRỊ DRIVE + PHÂN QUYỀN) */}
         {activeTab === 'settings' && (
@@ -295,6 +310,7 @@ export const AppShell: React.FC = () => {
       isAdmin={auth.isAdmin}
       isSuperadmin={auth.isSuperadmin}
       onSignOut={auth.signOut}
+      onRequestDriveConsent={() => auth.signInWithGoogle(true)}
     />
   );
 };

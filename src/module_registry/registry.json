@@ -94,6 +94,16 @@
       "contracts": "src/modules/preschool/index.ts"
     },
     {
+      "name": "teacher-classes",
+      "path": "src/modules/teacher-classes",
+      "role": "Quản lý lớp dạy của giáo viên trên Google Drive cá nhân (myApp/QuanLyVanBan/LopDay/{TenLop}/DS-{TenLop})",
+      "characteristics": "Chuẩn hoá tên lớp viết liền không dấu, đồng bộ thư mục và Google Sheets danh sách học sinh qua Edge Function",
+      "inputs": ["ClassName", "StudentsList", "GoogleOAuthConsent"],
+      "outputs": ["TeacherClass[]", "Students[]"],
+      "dependencies": ["auth"],
+      "contracts": "src/modules/teacher-classes/index.ts"
+    },
+    {
       "name": "pwa-shell",
       "path": "src/modules/pwa-shell",
       "role": "Khung giao diện điều hướng, cấu hình PWA cài đặt đa nền tảng (Windows/Android/iOS) và MathJax",

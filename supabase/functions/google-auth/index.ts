@@ -80,6 +80,22 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: linkErr?.message || 'Không tạo được phiên đăng nhập.' }, 500);
     }
 
+    // 4. Lưu refresh token Google (quyền drive.file) phía server để thao tác Drive của giáo viên
+    const userId = linkData.user?.id;
+    const refreshToken = tokenData.refresh_token as string | undefined;
+    if (userId && refreshToken) {
+      await adminClient.from('teacher_google_tokens').upsert(
+        {
+          user_id: userId,
+          email,
+          refresh_token: refreshToken,
+          scopes: (tokenData.scope as string | undefined) ?? '',
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      );
+    }
+
     return jsonResponse({
       tokenHash: linkData.properties.hashed_token,
       email,

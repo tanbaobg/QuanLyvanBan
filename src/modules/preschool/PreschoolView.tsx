@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Baby,
   Calculator,
+  FolderOpen,
   FileSpreadsheet,
   Plus,
   Trash2,
@@ -68,8 +69,24 @@ function normalizeLoadedConfig(raw: ClassFeeConfig): ClassFeeConfig {
   };
 }
 
-export const PreschoolView: React.FC = () => {
-  const [subMenu, setSubMenu] = useState<'tien_thang'>('tien_thang');
+interface PreschoolViewProps {
+  /** Danh sách lớp dạy (tên thư mục đã chuẩn hoá) để nạp danh sách học sinh */
+  classOptions?: Array<{ folderName: string }>;
+  /** Đọc danh sách học sinh từ file DS-{TenLop} */
+  onLoadClassStudents?: (folderName: string) => Promise<string[]>;
+  /** Nội dung menu con "Lớp dạy" do pwa-shell cung cấp */
+  renderClassesManager?: () => React.ReactNode;
+}
+
+export const PreschoolView: React.FC<PreschoolViewProps> = ({
+  classOptions,
+  onLoadClassStudents,
+  renderClassesManager,
+}) => {
+  const [subMenu, setSubMenu] = useState<'tien_thang' | 'lop_day'>('tien_thang');
+  const [selectedClass, setSelectedClass] = useState('');
+  const [loadingClass, setLoadingClass] = useState(false);
+  const [classMsg, setClassMsg] = useState('');
   const [config, setConfig] = useState<ClassFeeConfig>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -221,6 +238,31 @@ export const PreschoolView: React.FC = () => {
     setStudents((prev) => prev.filter((s) => s.id !== id));
   };
 
+  const handleLoadClassStudents = async () => {
+    if (!onLoadClassStudents || !selectedClass) return;
+    setLoadingClass(true);
+    setClassMsg('');
+    try {
+      const names = await onLoadClassStudents(selectedClass);
+      const participations: Record<string, boolean> = {};
+      for (const item of config.feeItems) participations[item.id] = true;
+      setStudents(
+        names.map((name, i) => ({
+          id: `hs_${Date.now()}_${i}`,
+          studentName: name,
+          attendedDays: config.totalClassDays,
+          participations: { ...participations },
+        })),
+      );
+      setConfig((prev) => ({ ...prev, className: selectedClass }));
+      setClassMsg(`Đã nạp ${names.length} học sinh từ DS-${selectedClass}.`);
+    } catch (err) {
+      setClassMsg((err as Error).message);
+    } finally {
+      setLoadingClass(false);
+    }
+  };
+
   const sheetNamePreview = `Thang${config.month}`;
 
   return (
@@ -247,6 +289,19 @@ export const PreschoolView: React.FC = () => {
             >
               <Calculator className="w-3.5 h-3.5" /> Tiền tháng
             </button>
+            {renderClassesManager && (
+              <button
+                type="button"
+                onClick={() => setSubMenu('lop_day')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  subMenu === 'lop_day'
+                    ? 'bg-pink-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" /> Lớp dạy
+              </button>
+            )}
           </nav>
         </div>
 
@@ -258,6 +313,9 @@ export const PreschoolView: React.FC = () => {
           <FileSpreadsheet className="w-4 h-4" /> Xuất Excel (Sheet: {sheetNamePreview})
         </button>
       </div>
+
+      {/* Nội dung menu con: Lớp dạy */}
+      {subMenu === 'lop_day' && renderClassesManager?.()}
 
       {/* Nội dung menu con: Tiền tháng */}
       {subMenu === 'tien_thang' && (
@@ -442,6 +500,30 @@ export const PreschoolView: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {classOptions && classOptions.length > 0 && onLoadClassStudents && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={selectedClass}
+                      onChange={(e) => setSelectedClass(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+                    >
+                      <option value="">-- Chọn lớp dạy --</option>
+                      {classOptions.map((c) => (
+                        <option key={c.folderName} value={c.folderName}>
+                          {c.folderName}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedClass || loadingClass}
+                      onClick={handleLoadClassStudents}
+                      className="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold disabled:opacity-50"
+                    >
+                      {loadingClass ? 'Đang nạp...' : 'Nạp DS từ lớp'}
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowBulkBox((v) => !v)}
@@ -458,6 +540,12 @@ export const PreschoolView: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {classMsg && (
+              <div className="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-xs text-pink-900">
+                {classMsg}
+              </div>
+            )}
 
             {showBulkBox && (
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
