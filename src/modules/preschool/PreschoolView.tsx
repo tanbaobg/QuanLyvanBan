@@ -39,7 +39,21 @@ const DEFAULT_CONFIG: ClassFeeConfig = {
 };
 
 function formatVnd(value: number): string {
-  return value.toLocaleString('vi-VN');
+  return Math.round(value)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function parseMoneyInput(raw: string): number {
+  const digits = raw.replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
+}
+
+function formatDeductionInput(raw: string): string {
+  if (raw.includes('%')) return raw;
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return raw.trim() === '' ? '' : '0';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 function normalizeLoadedConfig(raw: ClassFeeConfig): ClassFeeConfig {
@@ -356,13 +370,14 @@ export const PreschoolView: React.FC = () => {
                       </div>
                       <div className="sm:col-span-3">
                         <input
-                          type="number"
-                          min={0}
-                          step={1000}
-                          value={item.amount}
-                          onChange={(e) => handleUpdateFeeItem(item.id, { amount: Number(e.target.value) || 0 })}
-                          placeholder="Số tiền (VNĐ)"
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm"
+                          type="text"
+                          inputMode="numeric"
+                          value={item.amount > 0 ? formatVnd(item.amount) : ''}
+                          onChange={(e) =>
+                            handleUpdateFeeItem(item.id, { amount: parseMoneyInput(e.target.value) })
+                          }
+                          placeholder="Số tiền (VD: 25 000)"
+                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-right tracking-wide"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -382,14 +397,14 @@ export const PreschoolView: React.FC = () => {
                           <span className="text-[11px] text-slate-600 font-medium shrink-0">Mức trừ:</span>
                           <input
                             type="text"
-                            value={item.absenceDeductionRule}
+                            value={formatDeductionInput(item.absenceDeductionRule)}
                             onChange={(e) =>
                               handleUpdateFeeItem(item.id, {
-                                absenceDeductionRule: e.target.value,
+                                absenceDeductionRule: formatDeductionInput(e.target.value),
                               })
                             }
-                            placeholder="VD: 100% hoặc 20000"
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                            placeholder="VD: 100% hoặc 20 000"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-right"
                           />
                         </div>
                         <span className="text-[10px] text-slate-500 pl-12">
