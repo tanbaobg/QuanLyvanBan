@@ -1,8 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1e3a8a"/>
-  <path d="M156 112h144l84 84v204a24 24 0 0 1-24 24H156a24 24 0 0 1-24-24V136a24 24 0 0 1 24-24z" fill="#ffffff"/>
-  <path d="M300 112v84h84" fill="#bfdbfe"/>
-  <rect x="176" y="236" width="160" height="20" rx="10" fill="#1e3a8a"/>
-  <rect x="176" y="284" width="160" height="20" rx="10" fill="#3b82f6"/>
-  <rect x="176" y="332" width="108" height="20" rx="10" fill="#93c5fd"/>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="50%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Nền gradient toàn khung (tương thích maskable icon Android/iOS/Windows) -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+
+  <!-- Vòng sáng trang trí nhẹ -->
+  <circle cx="96" cy="96" r="140" fill="#60a5fa" opacity="0.12"/>
+  <circle cx="430" cy="430" r="150" fill="#93c5fd" opacity="0.10"/>
+
+  <!-- Biểu tượng văn bản chính -->
+  <g filter="url(#shadow)">
+    <path d="M148 92h148l76 76v224a28 28 0 0 1-28 28H148a28 28 0 0 1-28-28V120a28 28 0 0 1 28-28z" fill="#ffffff"/>
+    <!-- Góc gấp -->
+    <path d="M296 92v56a20 20 0 0 0 20 20h56z" fill="#bfdbfe"/>
+  </g>
+
+  <!-- Các dòng văn bản -->
+  <rect x="164" y="206" width="164" height="22" rx="11" fill="#1e3a8a"/>
+  <rect x="164" y="254" width="164" height="22" rx="11" fill="#3b82f6"/>
+  <rect x="164" y="302" width="112" height="22" rx="11" fill="#93c5fd"/>
+
+  <!-- Ngôi sao AI góc trên trái -->
+  <path d="M96 96l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="#fde047"/>
+
+  <!-- Huy hiệu dấu tích hoàn thành nhiệm vụ -->
+  <g filter="url(#shadow)">
+    <circle cx="356" cy="358" r="72" fill="url(#badgeGrad)" stroke="#ffffff" stroke-width="12"/>
+    <path d="M326 358l20 20 42-44" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>
